@@ -1,9 +1,10 @@
-description = "Simple configuration - one server, one target with a backup, configuration of Braiins Pool username for BOS bonus."
+description = "Simple configuration - one server, a regional target with a backup target, Braiins Pool username for BOS bonus."
 
 [[server]]
 name = "S1"
 port = 3333
-braiinspool_bos_bonus = "userName" #does not have effect if not using Braiins OS or not mining at Braiins Pool
+# Your Braiins Pool username for the BOS bonus. Has effect only with Braiins OS miners mining at Braiins Pool.
+# braiinspool_bos_bonus = "userName"
 
 [[target]]
 name = "Braiins Pool EU"

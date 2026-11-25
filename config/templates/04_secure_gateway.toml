@@ -1,0 +1,48 @@
+description="Secure gateway - Stratum V1 miners on site, encrypted and authenticated Stratum V2 link to the pool, one pool connection per miner under the miner's own name."
+
+# Refuse a configuration with a target that is not encrypted and authenticated.
+encrypted_targets_only = true
+
+[internals.downstream]
+# Every miner waits for its own pool connection after a start or a pool outage.
+# Keep miners connected meanwhile instead of dropping them after 10 seconds.
+max_no_subscription_secs = 120
+
+[[server]]
+name = "S1"
+port = 3333
+extranonce_size = 4
+
+[[target]]
+name = "Braiins Pool V2"
+# The authority key of the pool. The connection is Noise encrypted.
+url = "stratum2+tcp://v2.stratum.braiins.com/9awtMD5KQgvRUh2yFbjVeT7b6hjipWcAsQHd6wEhgtDT9soosna"
+# A Stratum V1 pool over TLS is also accepted. Its certificate is checked
+# against the host name of the URL, so give the host name, not an IP address:
+# url = "stratum+ssl://mining.braiins.com:3443"
+# For a pool with a private certificate authority name its PEM file. Its
+# authorities are trusted for this target in addition to the public ones.
+# The file must hold certificates of authorities only, and the farm-proxy
+# process must be able to read it (in docker: mount its directory, see
+# docker-compose.yml). A Stratum V2 target with its authority key, as
+# above, is the stronger protection: TLS accepts a certificate of any
+# public authority for the host name.
+# tls_ca_file = "/etc/farm-proxy/pool-ca.pem"
+# Used for one monitoring connection that carries no shares. Must be a valid account.
+user_identity = "userName.proxy"
+# Each miner keeps its own name at the pool ...
+identity_pass_through = true
+# ... on its own pool connection. Remove both lines to aggregate all miners under user_identity.
+use_aggregation = false
+# One byte more than the server: valid with and without aggregation.
+extranonce_size = 5
+
+[[routing]]
+name = "RD"
+from = ["S1"]
+
+[[routing.goal]]
+name = "Primary Goal"
+
+[[routing.goal.level]]
+targets = ["Braiins Pool V2"]

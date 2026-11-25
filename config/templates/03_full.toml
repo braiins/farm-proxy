@@ -1,20 +1,22 @@
-description="Full configuration - two servers, hashrate split to two different pools. Advanced parameters settings, comments."
+description="Full configuration - two servers, hashrate split to two goals with backup targets, identity pass-through, aggregation, comments."
 
 [[server]]
 name = "S1"
 port = 3333
-braiinspool_bos_bonus = "userName" #does not have effect if not using Braiins OS or not mining at Braiins Pool
+# Your Braiins Pool username for the BOS bonus. Has effect only with Braiins OS miners mining at Braiins Pool.
+# braiinspool_bos_bonus = "userName"
 
 [[server]]
 name = "S2"
 port = 3334
-braiinspool_bos_bonus = "userName" #does not have effect if not using Braiins OS or not mining at Braiins Pool
+# Your Braiins Pool username for the BOS bonus. Has effect only with Braiins OS miners mining at Braiins Pool.
+# braiinspool_bos_bonus = "userName"
 
 [[target]]
 name = "Braiins Pool EU"
 url = "stratum+tcp://eu.stratum.braiins.com:3333"
 user_identity = "userName.workerName" #make sure to change this
-identity_pass_through = true #each miners keeps its name, user_identity setting is ignored.
+identity_pass_through = true #each miner keeps its name, user_identity setting is ignored.
 aggregation = 10 #lower aggregation setting in case of identity pass through makes sure the HR chart in the Pool is smoother
 
 [[target]]
@@ -29,7 +31,8 @@ url = "stratum+tcp://stratum.braiins.com:3333"
 user_identity = "userName.workerName" #make sure to change this
 aggregation = 50 #50 is a default value in case this setting is deleted
 
-[[routing]] #currently only one ROUTING definition is supported. For multiple routings - multiple instances of proxy need to be deployed.
+[[routing]]
+name = "RD"
 from = ["S1", "S2"]
 
 [[routing.goal]]
@@ -53,3 +56,8 @@ targets = ["Braiins Pool US"]
 # Will be used as fallback when the first "level" is not working
 [[routing.goal.level]]
 targets = ["Braiins Pool"]
+
+# Uncomment to opt out of sending telemetry to Braiins.
+# Farm Proxy reads this section only at start: restart it after the change (docker compose restart farm-proxy).
+#[telemetry]
+#enable_farm_metrics_telemetry = false

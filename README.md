@@ -24,23 +24,33 @@ Go to [Braiins Academy](https://academy.braiins.com/en/farm-proxy/about) for the
 # Quick Start
 1. Clone the git repository `git clone https://github.com/braiins/farm-proxy.git`
 2. Go to the farm-proxy repository `cd farm-proxy`
-3. Optional: Create your preferred farm proxy settings from CLI in this step, or use GUI in step 8 (see section [Configuration](#configuration))  
-5. Run the service stack with the command `docker compose up -d`
-6. Verify that farm-proxy is running `docker ps`
-7. Open URL http://localhost:3000 to see the Client Dashboard in Grafana
-8. Open URL http://localhost:7777 to manage Farm Proxy configuration via GUI
-9. Connect miners to the Braiins Farm Proxy (fill in the proxy URL `stratum+tcp://<your_host:port>` to the pool settings of the miners)
+3. Optional: Create your preferred farm proxy settings from CLI in this step, or use GUI in step 7 (see section [Configuration](#configuration))  
+4. Run the service stack with the command `docker compose up -d`
+5. Verify that farm-proxy is running `docker ps`
+6. Open URL http://localhost:3000 to see the Client Dashboard in Grafana
+7. Open URL http://localhost:7777 to manage Farm Proxy configuration via GUI
+8. Connect miners to the Braiins Farm Proxy (fill in the proxy URL `stratum+tcp://<your_host:port>` to the pool settings of the miners)
 
 ## Updating Farm Proxy
 If you already have Farm Proxy installed and you want to update it to the latest version, you can use the following guide:
 1. Go to the farm-proxy repository `cd farm-proxy`
 2. Backup your custom configuration in folder `config`
 3. Pull the latest version of Farm Proxy with `git pull`   
-Note: this can overwrite your current configuration, so make sure you have a backup
+Note: this can overwrite your current configuration, so make sure you have a backup   
+If `git pull` stops because of your changes to `.env` (for example, other ports), run `git stash`, `git pull` and `git stash pop`. Then check that `.env` has your values and the `FARM_PROXY_IMAGE` line of the new version.
 4. Restore your configuration by either:
     1. Copying it directly to the file `./config/active_profile.toml`
     2. Copying it to the `./config` directory and then making it active from GUI after you start Farm Proxy
-5. Start Farm Proxy with `docker compose up -d`
+5. Check that the new version accepts your configuration:
+   ```bash
+   docker compose run --rm --no-deps -v "$PWD/config:/check" farm-proxy validate-config /check/active_profile.toml
+   ```
+   A new version can reject a configuration that an older version accepted. Read the release notes and fix the reported problem.
+6. Start Farm Proxy with `docker compose up -d`
+
+If Farm Proxy cannot use the stored configuration at start, it waits for a new configuration and does not accept miners.
+The log of `docker logs farm-proxy` then contains `invalid config` or `Stored configuration rejected`, and the reason.
+Fix the profile and send it again with `docker compose up -d farm-proxy-configurator`, or save it in the GUI.
 
 ## Farm Proxy Distribution
 Farm Proxy can be currently run on Linux OS as a multiplatform software:
@@ -56,7 +66,7 @@ At the beginning it is required to install a couple of prerequisites:
 
 # Configuration
 * Farm Proxy can be configured via CLI or via GUI.
-* Farm Proxy config files are located in directory `./config` and they have be TOML files.
+* Farm Proxy config files are located in directory `./config` and they have to be TOML files.
 * Individual config files are called and referred to as profiles.
 * Profile loaded at startup is `./config/active_profile.toml`
 * If FP is run alone as a single service `docker compose up -d farm-proxy`, it either uses configuration that it used the last time or, if docker volumes are empty, waits for manual configuration (see below).
@@ -65,6 +75,10 @@ Farm Proxy may be reconfigured while it is running. There are two ways to reconf
 1. Via farm-proxy-configurator - that's oneshot docker container that reads a config file in the `./config/active_profile.toml` directory and configures the running (or starting up) FP service.
 Running `docker compose up -d farm-proxy-configurator` will reload configuration of FP.
 2. Via farm-proxy-gui service - by manually editing the configuration in a graphical user interface in a web browser (available on http://localhost:7777) and saving it.
+
+Farm Proxy applies changes to the `server`, `target`, `routing` and `internals` sections while it runs. Connected miners stay connected.
+Farm Proxy reads the `telemetry` and `license_renewal` sections only at start. To apply a change to these sections, restart Farm Proxy with `docker compose restart farm-proxy`.
+If Farm Proxy rejects a configuration, it keeps the previous configuration. To see the reason, run `docker logs farm-proxy-configurator`.
 
 
 ### CLI configuration
@@ -84,13 +98,16 @@ On page http://localhost:7777/settings you can create a new profile with 3 diffe
 2. As a predefined profile that will be created from configuration templates and later edited
 3. As a profile that you import from already existing toml file
 
-Note: when running GUI for the first time, GUI can incorrectly state that no profile is active, evne when profile set up with CLI is already active. This is known limitation that is bypassed as soon as you select an active config via GUI.  
+Note: when running GUI for the first time, GUI can incorrectly state that no profile is active, even when profile set up with CLI is already active. This is known limitation that is bypassed as soon as you select an active config via GUI.  
 For advanced users: if you know you don't want to use GUI to configure Farm Proxy, you can disable GUI entirely in file `docker-compose.yml` by deleting/commenting out component *farm-proxy-gui* to save some resources.
 
 ### Braiins Telemetry Configuration
-Since Braiins Farm Proxy version 23.01, telemetry data are collected in order to be able to track technical issues, errors and future improvements of the application. In case the user doesn't want to send telemetry data to Braiins, he can opt out. Just disable telemetry from GUI configuration or add following lines to the proxy configuration manually:
+Since Braiins Farm Proxy version 23.01, telemetry data are collected in order to be able to track technical issues, errors and future improvements of the application. If you do not want to send telemetry data to Braiins, you can opt out. The GUI has no setting for this.
 
-```
-[telemetry]
-enable_farm_metrics_telemetry = false
-```
+1. Add these lines to your profile, for example `./config/active_profile.toml`:
+   ```toml
+   [telemetry]
+   enable_farm_metrics_telemetry = false
+   ```
+2. Send the profile to Farm Proxy with `docker compose up -d farm-proxy-configurator`.
+3. Restart Farm Proxy with `docker compose restart farm-proxy`. Farm Proxy reads the `telemetry` section only at start.

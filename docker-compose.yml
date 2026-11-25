@@ -1,31 +1,41 @@
+x-farm-proxy-image: &farm-proxy-image
+  # No default: Docker Hub has no `latest`; an old .env without the line stops compose with this message
+  image: ${FARM_PROXY_IMAGE:?set FARM_PROXY_IMAGE in .env, see the 26.11 upgrade notes}
+
 volumes:
   config_cache:
   prometheus_data: {}
   grafana_data: {}
-  scanner_data: {}
+
 services:
   farm-proxy-configurator:
-    image: braiinssystems/farm-proxy:26.02 # Will be replaced with braiinssystems/farm-proxy:TAG upon public release
+    <<: *farm-proxy-image
     container_name: farm-proxy-configurator
     environment:
       - HTTP_SOCKET_OVERRIDE=farm-proxy:8080
       - CONFIG_FILE=/config/profiles/${FP_CONFIG_PROFILE}
     volumes:
       - ./config:/config/profiles
-    command: ["configure"]
+    command: [ "configure" ]
     restart: "no"
     depends_on:
       - farm-proxy
+
   farm-proxy:
-    image: braiinssystems/farm-proxy:26.02 # Will be replaced with braiinssystems/farm-proxy:TAG upon public release
+    <<: *farm-proxy-image
     container_name: farm-proxy
     command: ["run"]
     environment:
-      - RUST_LOG=${RUST_LOG:-info}
+      # router::core=warn hides the per-second `server:running` status line
+      - RUST_LOG=${RUST_LOG:-info,ii_stratum_router::router::core=warn}
       - RUST_BACKTRACE=full
       - CONFIG_FILE=/config/config_cache/last_used_config.toml
     volumes:
       - config_cache:/config/config_cache
+      # For a target with `tls_ca_file`: the farm-proxy service reads the
+      # file, so mount its directory here, read-only, and use the same
+      # path in the profile.
+      # - ./certs:/etc/farm-proxy:ro
     restart: unless-stopped
     stop_grace_period: 30s
     logging:
@@ -41,11 +51,12 @@ services:
         hard: "1048576"
         soft: "262144"
     healthcheck:
-      test: curl --fail http://localhost:8080/metrics || exit 1
+      test: farm-proxy healthcheck
       interval: 5s
       timeout: 2s
       retries: 2
       start_period: 2s
+
   farm-proxy-gui:
     image: "node:24.13.0-slim"
     container_name: farm-proxy-gui
@@ -65,13 +76,13 @@ services:
       - "API_ENDPOINT=http://farm-proxy:8080"
     depends_on:
       - farm-proxy
+
   prometheus:
     image: prom/prometheus:latest
     container_name: prometheus
     volumes:
       - ./monitoring/prometheus:/etc/prometheus
       - prometheus_data:/prometheus
-      - scanner_data:/mnt
     command:
       - '--config.file=/etc/prometheus/prometheus.yml'
       - '--storage.tsdb.path=/prometheus'
@@ -97,6 +108,7 @@ services:
       timeout: 2s
       retries: 2
       start_period: 10s
+
   grafana:
     image: grafana/grafana:9.5.1
     container_name: grafana
