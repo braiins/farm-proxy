@@ -140,7 +140,7 @@
             "type": "prometheus",
             "uid": "PABF2E7BD7AE7B0F4"
           },
-          "description": "Days until certificate expires",
+          "description": "Days until the Stratum V2 certificate expires. Farm Proxy renews it automatically; the value stays between 7 and 14.",
           "fieldConfig": {
             "defaults": {
               "mappings": [],
@@ -206,6 +206,71 @@
             "type": "prometheus",
             "uid": "PABF2E7BD7AE7B0F4"
           },
+          "description": "Public key of this Farm Proxy. Miners on Stratum V2 need it in their mining URL: stratum2+tcp://<host>:<port>/<public key>",
+          "fieldConfig": {
+            "defaults": {
+              "mappings": [],
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "text"
+                  }
+                ]
+              },
+              "unit": "short"
+            },
+            "overrides": []
+          },
+          "gridPos": {
+            "h": 1,
+            "w": 12,
+            "x": 0,
+            "y": 4
+          },
+          "id": 76,
+          "options": {
+            "colorMode": "value",
+            "graphMode": "none",
+            "justifyMode": "center",
+            "orientation": "horizontal",
+            "reduceOptions": {
+              "calcs": [
+                "last"
+              ],
+              "fields": "",
+              "values": false
+            },
+            "text": {
+              "titleSize": 1,
+              "valueSize": 14
+            },
+            "textMode": "name"
+          },
+          "pluginVersion": "9.5.1",
+          "targets": [
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "PABF2E7BD7AE7B0F4"
+              },
+              "exemplar": false,
+              "expr": "FP_stratum_v2_authority_public_key",
+              "hide": false,
+              "interval": "",
+              "legendFormat": "Stratum V2 public key: {{public_key}}",
+              "refId": "B",
+              "instant": true,
+              "range": false
+            }
+          ],
+          "type": "stat"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "PABF2E7BD7AE7B0F4"
+          },
           "description": "Most recent Farm Proxy start date",
           "fieldConfig": {
             "defaults": {
@@ -226,7 +291,7 @@
             "h": 1,
             "w": 12,
             "x": 0,
-            "y": 4
+            "y": 5
           },
           "id": 55,
           "options": {
@@ -274,7 +339,7 @@
             "h": 2,
             "w": 12,
             "x": 0,
-            "y": 5
+            "y": 6
           },
           "id": 64,
           "options": {
@@ -1398,124 +1463,6 @@
         "w": 24,
         "x": 0,
         "y": 20
-      },
-      "id": 68,
-      "panels": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "PABF2E7BD7AE7B0F4"
-          },
-          "description": "Overview of Braiins OS licenses on devices connected to the Farm Proxy.",
-          "fieldConfig": {
-            "defaults": {
-              "color": {
-                "mode": "palette-classic"
-              },
-              "custom": {
-                "axisCenteredZero": false,
-                "axisColorMode": "text",
-                "axisLabel": "",
-                "axisPlacement": "auto",
-                "barAlignment": 0,
-                "drawStyle": "line",
-                "fillOpacity": 0,
-                "gradientMode": "none",
-                "hideFrom": {
-                  "legend": false,
-                  "tooltip": false,
-                  "viz": false
-                },
-                "lineInterpolation": "linear",
-                "lineWidth": 1,
-                "pointSize": 5,
-                "scaleDistribution": {
-                  "type": "linear"
-                },
-                "showPoints": "auto",
-                "spanNulls": false,
-                "stacking": {
-                  "group": "A",
-                  "mode": "none"
-                },
-                "thresholdsStyle": {
-                  "mode": "off"
-                }
-              },
-              "mappings": [],
-              "thresholds": {
-                "mode": "absolute",
-                "steps": [
-                  {
-                    "color": "green"
-                  },
-                  {
-                    "color": "red",
-                    "value": 80
-                  }
-                ]
-              }
-            },
-            "overrides": []
-          },
-          "gridPos": {
-            "h": 5,
-            "w": 24,
-            "x": 0,
-            "y": 27
-          },
-          "id": 70,
-          "options": {
-            "legend": {
-              "calcs": [],
-              "displayMode": "list",
-              "placement": "right",
-              "showLegend": true
-            },
-            "tooltip": {
-              "mode": "multi",
-              "sort": "none"
-            }
-          },
-          "targets": [
-            {
-              "datasource": {
-                "type": "prometheus",
-                "uid": "PABF2E7BD7AE7B0F4"
-              },
-              "exemplar": true,
-              "expr": "FP_license_prov_license_counts_by_state>0",
-              "interval": "",
-              "legendFormat": "{{contract_name}} ({{license_state}})",
-              "refId": "A"
-            }
-          ],
-          "type": "timeseries"
-        }
-      ],
-      "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "PABF2E7BD7AE7B0F4"
-          },
-          "refId": "A"
-        }
-      ],
-      "title": "Devfee Licenses",
-      "type": "row"
-    },
-    {
-      "collapsed": true,
-      "datasource": {
-        "type": "prometheus",
-        "uid": "PABF2E7BD7AE7B0F4"
-      },
-      "gridPos": {
-        "h": 1,
-        "w": 24,
-        "x": 0,
-        "y": 21
       },
       "id": 57,
       "panels": [

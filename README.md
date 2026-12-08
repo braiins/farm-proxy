@@ -47,6 +47,8 @@ If `git pull` stops because of your changes to `.env` (for example, other ports)
    ```
    A new version can reject a configuration that an older version accepted. Read the release notes and fix the reported problem.
 6. Start Farm Proxy with `docker compose up -d`
+7. If miners connect to Farm Proxy over Stratum V2 and you upgrade from version 26.11 or older: give the miners the new mining URL.
+   Farm Proxy 26.11.1 and newer make their own Stratum V2 key at the first start, so the old mining URL no longer works. Print the new one with `docker compose run --rm certificate`. See [Stratum V2 for miners](#stratum-v2-for-miners).
 
 If Farm Proxy cannot use the stored configuration at start, it waits for a new configuration and does not accept miners.
 The log of `docker logs farm-proxy` then contains `invalid config` or `Stored configuration rejected`, and the reason.
@@ -77,7 +79,7 @@ Running `docker compose up -d farm-proxy-configurator` will reload configuration
 2. Via farm-proxy-gui service - by manually editing the configuration in a graphical user interface in a web browser (available on http://localhost:7777) and saving it.
 
 Farm Proxy applies changes to the `server`, `target`, `routing` and `internals` sections while it runs. Connected miners stay connected.
-Farm Proxy reads the `telemetry` and `license_renewal` sections only at start. To apply a change to these sections, restart Farm Proxy with `docker compose restart farm-proxy`.
+Farm Proxy reads the `telemetry` section only at start. To apply a change to this section, restart Farm Proxy with `docker compose restart farm-proxy`.
 If Farm Proxy rejects a configuration, it keeps the previous configuration. To see the reason, run `docker logs farm-proxy-configurator`.
 
 
@@ -100,6 +102,52 @@ On page http://localhost:7777/settings you can create a new profile with 3 diffe
 
 Note: when running GUI for the first time, GUI can incorrectly state that no profile is active, even when profile set up with CLI is already active. This is known limitation that is bypassed as soon as you select an active config via GUI.  
 For advanced users: if you know you don't want to use GUI to configure Farm Proxy, you can disable GUI entirely in file `docker-compose.yml` by deleting/commenting out component *farm-proxy-gui* to save some resources.
+
+### Stratum V2 for miners
+Each mining port accepts Stratum V1 and Stratum V2. Miners on Stratum V1 need no change.
+
+A miner on Stratum V2 checks that it talks to your Farm Proxy. For this check, the mining URL of the miner contains the public key of your Farm Proxy:
+
+```
+stratum2+tcp://<your_host>:<port>/<public key>
+```
+
+Farm Proxy makes its key pair at the first start and keeps it. A change of the profile does not change the key.
+
+1. Start Farm Proxy with `docker compose up -d`.
+2. Print the public key and the mining URL:
+   ```bash
+   docker compose run --rm certificate
+   ```
+   The output contains a line such as `Mining URL: stratum2+tcp://<address of this proxy>:<mining port>/9a...`.
+3. Replace `<address of this proxy>` and `<mining port>` with the address and the mining port of your Farm Proxy. Put the URL into the pool settings of the miners.
+
+The log of `docker logs farm-proxy` also shows the mining URL for each server.
+Grafana shows the public key on the Client Dashboard, in the row "Instance information".
+
+**Keep the key when you install Farm Proxy again.** The key is stored in a Docker volume. `docker volume prune` or `docker compose down -v` deletes it. Farm Proxy then makes a new key, and the miners on Stratum V2 cannot connect until they have the new mining URL. To prevent this:
+
+1. Print the key. The secret key starts with `priv`. A person who has it can run a server that your miners accept as your Farm Proxy, so keep it private.
+   ```bash
+   docker compose run --rm certificate show --secret
+   ```
+   The output is text for a profile:
+   ```toml
+   # Authority key of Farm Proxy. Public key: 9a...
+   # Keep the secret key private: a server that has it can pass as this proxy to your miners
+   [stratum_v2]
+   authority_secret_key = "priv..."
+   ```
+2. Copy the output to the end of your profile, for example `./config/active_profile.toml`. A profile can have only one `[stratum_v2]` section.
+   Farm Proxy then uses this key each time it gets the profile. The GUI has no field for this setting. After you save the profile in the GUI, check that the file still contains the key.
+
+**Replace the key** when the secret key is no longer private:
+
+```bash
+docker compose run --rm certificate rotate
+```
+
+The command prints the new mining URL. Connected miners stay connected. A miner that connects again needs the new mining URL. If your profile contains `authority_secret_key`, remove the line first; if not, the next `docker compose up -d` puts the old key back.
 
 ### Braiins Telemetry Configuration
 Since Braiins Farm Proxy version 23.01, telemetry data are collected in order to be able to track technical issues, errors and future improvements of the application. If you do not want to send telemetry data to Braiins, you can opt out. The GUI has no setting for this.

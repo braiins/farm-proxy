@@ -21,6 +21,22 @@ services:
     depends_on:
       - farm-proxy
 
+  # Not started by `docker compose up`. Run it on demand:
+  #   docker compose run --rm certificate                 public key for the mining URL
+  #   docker compose run --rm certificate show --secret   key section for a profile, with the secret key
+  #   docker compose run --rm certificate rotate          replace the key with a new one
+  certificate:
+    <<: *farm-proxy-image
+    profiles: ["tools"]
+    entrypoint: ["/usr/local/bin/farm-proxy", "certificate"]
+    command: ["show"]
+    environment:
+      - HTTP_SOCKET_OVERRIDE=farm-proxy:8080
+      - CONFIG_FILE=/config/config_cache/last_used_config.toml
+    volumes:
+      - config_cache:/config/config_cache:ro
+    restart: "no"
+
   farm-proxy:
     <<: *farm-proxy-image
     container_name: farm-proxy
@@ -59,6 +75,8 @@ services:
 
   farm-proxy-gui:
     image: "node:24.13.0-slim"
+    labels:
+      - "com.braiins.farm-proxy.release=${FARM_PROXY_IMAGE}"
     container_name: farm-proxy-gui
     working_dir: "/usr/src/app"
     command: "node --env-file=.env build/server/server.cjs"
